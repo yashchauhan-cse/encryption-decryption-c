@@ -2,7 +2,6 @@
 #include <string.h>
 #include <ctype.h>
 
-int searchAlphabet(char ch);
 int indSearch(char ch);
 int validateKey(const char key[]);
 void saveKeys();
