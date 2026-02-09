@@ -1,10 +1,10 @@
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 
-int searchD(char ch);
-int searchE(char ch);
+int searchAlphabet(char ch);
 int indSearch(char ch);
-int normaliseAndValidateKey(char ch[]);
+int validateKey(const char key[]);
 void saveKeys();
 void loadKeys();
 
@@ -27,175 +27,107 @@ int main() {
 
         int choice = 0;
         printf("\n\n\tEnter choice : ");
-        scanf("%d", &choice);
-        if(choice == 1) {
-            char tempKeyA[27], tempKeyD[11];
-            printf("\n\t-------- Rules of making key --------");
-            printf("\n\t1. No space is allowed");
-            printf("\n\t2. No duplicates are allowed");
-            printf("\n\t3. Alphabet key is consist of 26 characters");
-            printf("\n\t4. Numerical key is consist of 10 digits");
-            printf("\n\t5. You can enter Alphabet key in any case");
-            printf("\n\n\tEnter Key for Alphabets : ");
-            scanf(" %26s", tempKeyA);
-            if(normaliseAndValidateKey(tempKeyA) == 1) {
-                for(int i = 0; i < 26; i++)
-                    if(tempKeyA[i] >= 65 && tempKeyA[i] <= 90)
-                        tempKeyA[i] += 32;
-                for(int i = 0; i < 26; i++)
-                    encAS[i] = tempKeyA[i];
+        if(scanf("%d", &choice) != 1) break;
 
-                for(int i = 0; i < 26; i++)
-                    if(tempKeyA[i] >= 97 && tempKeyA[i] <= 122)
-                        tempKeyA[i] -= 32;
-                for(int i = 0; i < 26; i++)
-                    encAC[i] = tempKeyA[i];
-                printf("\tAlphabet Key added successfully\n\n");
-            }
-            else {
-                printf("\tInvalid Alphabet Key\n");
-                return 0;
+        if(choice == 1) {
+            char tempKeyA[100], tempKeyD[100];
+            
+            printf("\n\tEnter Key for Alphabets (26 chars): ");
+            scanf(" %99s", tempKeyA);
+            
+            if(validateKey(tempKeyA) && strlen(tempKeyA) == 26) {
+                for(int i = 0; i < 26; i++) {
+                    encAS[i] = tolower(tempKeyA[i]);
+                    encAC[i] = toupper(tempKeyA[i]);
+                }
+                encAS[26] = '\0';
+                encAC[26] = '\0';
+                printf("\tAlphabet Key added successfully\n");
+            } else {
+                printf("\tInvalid Alphabet Key! Must be 26 unique letters.\n");
+                continue; 
             }
             
-            printf("\tEnter Key for Numbers : ");
-            scanf(" %10s", tempKeyD);
-            if(normaliseAndValidateKey(tempKeyD) == 1) {
-                for(int i = 0; i < 10; i++)
-                    encD[i] = tempKeyD[i];
-                printf("\tNumerical Key added successfully\n\n");
+            printf("\tEnter Key for Numbers (10 digits): ");
+            scanf(" %99s", tempKeyD);
+            if(validateKey(tempKeyD) && strlen(tempKeyD) == 10) {
+                strncpy(encD, tempKeyD, 10);
+                encD[10] = '\0';
+                printf("\tNumerical Key added successfully\n");
                 saveKeys();
-            }
-            else {
-                printf("\tInvalid Numerical Key\n");
-                return 0;
+            } else {
+                printf("\tInvalid Numerical Key! Must be 10 unique digits.\n");
             }
         }
         else if(choice == 2) {
             if(strlen(encAC) == 0) {
-                printf("\n\tNo Key found.\n\tUpdate key to encrypt text\n\n");
+                printf("\n\tNo Key found. Update key first.\n");
                 continue;
             }
-            printf("\n\tEnter text to encrypt (Max 5000 characters) : ");
+            printf("\n\tEnter text to encrypt: ");
             scanf(" %[^\n]s", mes);
-            int len = strlen(mes);
-            for(int i = 0; i < len; i++) {
-                if(searchE(mes[i]) == 1) {
-                    if(mes[i] >= 65 && mes[i] <= 90)
-                        mes[i] = encAC[mes[i] - 65];
-                    else if(mes[i] >= 97 && mes[i] <= 122)
-                        mes[i] = encAS[mes[i] - 97];
-                    else if(mes[i] >= 48 && mes[i] <= 57)
-                        mes[i] = encD[mes[i] - 48];
-                }
+            for(int i = 0; mes[i] != '\0'; i++) {
+                if(isupper(mes[i]))      mes[i] = encAC[mes[i] - 'A'];
+                else if(islower(mes[i])) mes[i] = encAS[mes[i] - 'a'];
+                else if(isdigit(mes[i])) mes[i] = encD[mes[i] - '0'];
             }
-            printf("\n\tEncrypted message : %s\n\n", mes);
+            printf("\n\tEncrypted message : %s\n", mes);
         }
         else if(choice == 3) {
             if(strlen(encAC) == 0) {
-                printf("\n\tNo Key found\n\tUpdate key to decrypt text\n\n");
+                printf("\n\tNo Key found.\n");
                 continue;
             }
-            printf("\n\tEnter text to decrypt (Max 5000 characters) : ");
+            printf("\n\tEnter text to decrypt: ");
             scanf(" %[^\n]s", mes);
-            int len = strlen(mes);
-            for(int i = 0; i < len; i++) {
-                if(searchD(mes[i]) == 1) {
-                    if(mes[i] >= 65 && mes[i] <= 90)
-                        mes[i] = decAC[indSearch(mes[i])];
-                    else if(mes[i] >= 97 && mes[i] <= 122)
-                        mes[i] = decAS[indSearch(mes[i])];
-                    else if(mes[i] >= 48 && mes[i] <= 57)
-                        mes[i] = decD[indSearch(mes[i])];
+            for(int i = 0; mes[i] != '\0'; i++) {
+                int idx = indSearch(mes[i]);
+                if(idx != -1) {
+                    if(isupper(mes[i]))      mes[i] = decAC[idx];
+                    else if(islower(mes[i])) mes[i] = decAS[idx];
+                    else if(isdigit(mes[i])) mes[i] = decD[idx];
                 }
             }
-            printf("\n\tDecrypted message : %s\n\n", mes);
+            printf("\n\tDecrypted message : %s\n", mes);
         }
-        else if(choice == 4)
-            return 0;
-        else
-            printf("\n\tInvalid choice");
+        else if(choice == 4) return 0;
     }
-    return 0;
-}
-
-int searchE(char ch) {
-    for(int i = 0; i < 26; i++)
-        if(ch == encAC[i] || ch == encAS[i])
-            return 1;
-    for(int i = 0; i < 10; i++)
-        if(ch == encD[i])
-            return 1;
-    return 0;
-}
-
-int searchD(char ch) {
-    for(int i = 0; i < 26; i++)
-        if(ch == decAC[i] || ch == decAS[i])
-            return 1;
-    for(int i = 0; i < 10; i++)
-        if(ch == decD[i])
-            return 1;
     return 0;
 }
 
 int indSearch(char ch) {
-    for(int i = 0; i < 26; i++)
-        if(ch == encAC[i] || ch == encAS[i])
-            return i;
-    for(int i = 0; i < 10; i++)
-        if(ch == encD[i])
-            return i;
+    if(isupper(ch)) {
+        for(int i = 0; i < 26; i++) if(ch == encAC[i]) return i;
+    } else if(islower(ch)) {
+        for(int i = 0; i < 26; i++) if(ch == encAS[i]) return i;
+    } else if(isdigit(ch)) {
+        for(int i = 0; i < 10; i++) if(ch == encD[i]) return i;
+    }
+    return -1;
 }
 
-int normaliseAndValidateKey(char key[]) {
-    if(strlen(key) == 26) {
-        for(int i = 0; i < strlen(key); i++) {
-            if(key[i] >= 65 && key[i] <= 90)
-                key[i] += 32;
-            if(key[i] > 122 || key[i] < 97)
-                return 0;
+int validateKey(const char key[]) {
+    int len = strlen(key);
+    for(int i = 0; i < len; i++) {
+        for(int j = i + 1; j < len; j++) {
+            if(tolower(key[i]) == tolower(key[j])) return 0; // Duplicate found
         }
-
-        char temp[27] = "";
-        for(int i = 0; i < 26; i++)
-            temp[key[i] - 97] = key[i];
-        temp[26] = '\0';
-        if(strcmp(temp, decAS) == 0)
-            return 1;
+        if(len == 26 && !isalpha(key[i])) return 0;
+        if(len == 10 && !isdigit(key[i])) return 0;
     }
-    if(strlen(key) == 10) {
-        char temp[11] = "";
-        for(int i = 0; i < 10; i++)
-            if(key[i] > 57 || key[i] < 48)
-                return 0;
-        for(int i = 0; i < 10; i++)
-            temp[key[i] - 48] = key[i];
-        temp[10] = '\0';
-        if(strcmp(temp, decD) == 0)
-            return 1;
-
-    }
-    return 0;
+    return 1;
 }
 
 void saveKeys() {
     FILE *fp = fopen("keys.txt", "w");
-    if(fp == NULL) {
-        printf("\n\tError saving keys to file\n");
-        return;
-    }
-    fprintf(fp, "%s\n", encAC);
-    fprintf(fp, "%s\n", encAS);
-    fprintf(fp, "%s\n", encD);
+    if(!fp) return;
+    fprintf(fp, "%s\n%s\n%s", encAC, encAS, encD);
     fclose(fp);
 }
 
 void loadKeys() {
     FILE *fp = fopen("keys.txt", "r");
-    if(fp == NULL)
-        return;
-    fscanf(fp, "%26s", encAC);
-    fscanf(fp, "%26s", encAS);
-    fscanf(fp, "%10s", encD);
+    if(!fp) return;
+    fscanf(fp, "%26s %26s %10s", encAC, encAS, encD);
     fclose(fp);
 }
